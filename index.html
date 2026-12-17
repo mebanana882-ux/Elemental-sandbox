@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON SANDS // Elements Physics Sandbox</title>
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --bg-panel: #121217;
+            --border-neon: #27272a;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace, system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        header {
+            width: 100%;
+            padding: 8px 16px;
+            background: var(--bg-panel);
+            border-bottom: 2px solid var(--border-neon);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .logo {
+            font-size: 1.05rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
+        }
+        .stats-badge {
+            font-size: 0.8rem;
+            background: #18181b;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border-neon);
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+        }
+        .stats-badge span b {
+            color: var(--accent-amber);
+        }
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            padding: 10px 14px;
+            gap: 10px;
+        }
+        .canvas-stage {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .canvas-container {
+            position: relative;
+            border: 2px solid var(--border-neon);
+            border-radius: 6px;
+            background: #000;
+            overflow: hidden;
+            line-height: 0;
+            box-shadow: 0 0 28px rgba(6, 182, 212, 0.14), inset 0 0 12px rgba(0, 0, 0, 0.8);
+        }
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .brush-cursor {
+            position: absolute;
+            border: 1px solid rgba(6, 182, 212, 0.85);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            display: none;
+            box-shadow: 0 0 6px rgba(6, 182, 212, 0.45);
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: var(--bg-panel);
+            padding: 10px 16px;
+            border: 2px solid var(--border-neon);
+            border-radius: 8px;
+            max-width: 1020px;
+            flex-shrink: 0;
+            justify-content: center;
+            align-items: center;
+        }
+        .tool-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            border-right: 1px solid var(--border-neon);
+            padding-right: 10px;
+        }
+        .tool-group:last-child {
+            border-right: none;
+            padding-right: 0;
+        }
+        button.elem-btn {
+            background: #18181b;
+            color: var(--text-main);
+            border: 1px solid var(--border-neon);
+            padding: 7px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 64px;
+            transition: all 0.15s ease;
+        }
+        button.elem-btn:hover {
+            border-color: var(--accent-cyan);
+            background: #27272a;
+        }
+        button.elem-btn.active {
+            background: #27272a;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.4);
+        }
+        .elem-color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .action-btn {
+            background: #27272a;
+            color: var(--text-main);
+            border: 1px solid var(--border-neon);
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .action-btn:hover {
+            background: #3f3f46;
+        }
+        .action-btn.danger:hover {
+            background: #7f1d1d;
+            border-color: #ef4444;
+        }
+        .action-btn.active-play {
+            background: #065f46;
+            border-color: var(--accent-green);
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            min-width: 120px;
+        }
+        .slider-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+        }
+        .shortcuts-hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: -2px;
+        }
+        .shortcuts-hint kbd {
+            background: #27272a;
+            padding: 2px 5px;
+            border-radius: 3px;
+            border: 1px solid #3f3f46;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo"><span>⚛️</span> NEON SANDS // PHYSICS SANDBOX</div>
+        <div class="stats-badge" id="stats">
+            <span>FPS: <b id="fpsVal">60</b></span>
+            <span>PARTICLES: <b id="particleCount">0</b></span>
+        </div>
+    </header>
+    <main>
+        <div class="canvas-stage" id="canvasStage">
+            <div class="canvas-container">
+                <canvas id="sandCanvas" width="300" height="225"></canvas>
+                <div class="brush-cursor" id="brushCursor"></div>
+            </div>
+        </div>
+        <div class="toolbar" id="toolbar"></div>
+        <div class="shortcuts-hint">
+            Shortcuts: <kbd>1-9</kbd> Select Element | <kbd>E</kbd> / <kbd>0</kbd> Eraser | <kbd>Space</kbd> Pause/Play | <kbd>C</kbd> Clear | <kbd>Scroll</kbd> Brush Size
+        </div>
+    </main>
+    <script>
+        const ELEMENTS = {
+            EMPTY: { id: 0, name: 'Empty', type: 'empty' },
+            SAND: { id: 1, name: 'Sand', baseColor: [234, 179, 8], type: 'powder', density: 10 },
+            WATER: { id: 2, name: 'Water', baseColor: [6, 182, 212], type: 'liquid', density: 5 },
+            STONE: { id: 3, name: 'Stone', baseColor: [113, 113, 122], type: 'solid', indestructible: true },
+            WOOD: { id: 4, name: 'Wood / Plant', shortName: 'Wood', baseColor: [120, 53, 15], type: 'solid' },
+            FIRE: { id: 5, name: 'Fire', baseColor: [249, 115, 22], type: 'gas', lifeMax: 45 },
+            GUNPOWDER: { id: 6, name: 'Gunpowder', baseColor: [82, 82, 91], type: 'powder', density: 12 },
+            OIL: { id: 7, name: 'Oil', baseColor: [168, 85, 247], type: 'liquid', density: 3 },
+            ACID: { id: 8, name: 'Acid', baseColor: [16, 185, 129], type: 'liquid', density: 6 },
+            LAVA: { id: 9, name: 'Lava', baseColor: [239, 68, 68], type: 'liquid', density: 8 },
+            ERASER: { id: 99, name: 'Eraser', baseColor: [244, 244, 245], type: 'eraser' }
+        };
+        const ELEM_KEYS = Object.keys(ELEMENTS).filter(k => k !== 'EMPTY');
+        const ELEM_BY_ID = [];
+        for (const el of Object.values(ELEMENTS)) {
+            ELEM_BY_ID[el.id] = el;
+        }
+
+        const WIDTH = 300;
+        const HEIGHT = 225;
+        const canvas = document.getElementById('sandCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const brushCursor = document.getElementById('brushCursor');
+
+        function resizeCanvas() {
+            const stage = document.getElementById('canvasStage');
+            const maxW = stage.clientWidth - 20;
+            const maxH = stage.clientHeight - 20;
+            const scale = Math.min(maxW / WIDTH, maxH / HEIGHT);
+            const w = Math.floor(WIDTH * scale);
+            const h = Math.floor(HEIGHT * scale);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const grid = new Uint8Array(WIDTH * HEIGHT);
+        const lifeGrid = new Uint8Array(WIDTH * HEIGHT);
+        const colorGrid = new Uint8Array(WIDTH * HEIGHT);
+        const updatedGrid = new Uint8Array(WIDTH * HEIGHT);
+
+        let isPaused = false;
+        let currentElement = 'SAND';
+        let brushSize = 4;
+        let mousePressed = false;
+        let lastMouseX = -1;
+        let lastMouseY = -1;
+        let frameCount = 0;
+        let lastFpsUpdate = performance.now();
+        let particleCount = 0;
+
+        const imgData = ctx.createImageData(WIDTH, HEIGHT);
+        const data = imgData.data;
+        const toolbar = document.getElementById('toolbar');
+
+        function selectElement(key) {
+            currentElement = key;
+            toolbar.querySelectorAll('.elem-btn').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-elem') === currentElement);
+            });
+        }
+
+        function buildToolbar() {
+            let html = '<div class="tool-group">';
+            ELEM_KEYS.forEach((key, idx) => {
+                const el = ELEMENTS[key];
+                const sc = idx < 9 ? (idx + 1) : (key === 'ERASER' ? 'E' : '');
+                const label = el.shortName || el.name;
+                const rgb = el.baseColor || [255, 255, 255];
+                const hex = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+                html += `<button class="elem-btn ${key === currentElement ? 'active' : ''}" data-elem="${key}" title="${el.name}">
+                    <div class="elem-color-dot" style="background: ${hex}; box-shadow: 0 0 8px ${hex}"></div>
+                    <span>${label}</span>${sc ? `<small style="font-size:0.6rem; color:var(--text-muted);">[${sc}]</small>` : ''}
+                </button>`;
+                if (idx === 4) html += '</div><div class="tool-group">';
+            });
+            html += `</div><div class="tool-group">
+                <div class="slider-group">
+                    <label for="brushSizeRange">Brush: <span id="brushSizeVal">${brushSize}</span></label>
+                    <input type="range" id="brushSizeRange" min="1" max="20" value="${brushSize}">
+                </div>
+                <button class="action-btn" id="pauseBtn">⏸ Pause</button>
+                <button class="action-btn danger" id="clearBtn">🗑 Clear</button>
+            </div>`;
+            toolbar.innerHTML = html;
+
+            toolbar.querySelectorAll('.elem-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectElement(btn.getAttribute('data-elem'));
+                });
+            });
+            document.getElementById('brushSizeRange').addEventListener('input', (e) => {
+                brushSize = parseInt(e.target.value, 10);
+                document.getElementById('brushSizeVal').textContent = brushSize;
+            });
+            document.getElementById('pauseBtn').addEventListener('click', togglePause);
+            document.getElementById('clearBtn').addEventListener('click', clearGrid);
+        }
+
+        function clearGrid() {
+            grid.fill(0);
+            lifeGrid.fill(0);
+            colorGrid.fill(0);
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            const b = document.getElementById('pauseBtn');
+            b.textContent = isPaused ? '▶ Play' : '⏸ Pause';
+            b.classList.toggle('active-play', isPaused);
+        }
+
+        buildToolbar();
+
+        function getCoords(e) {
+            const r = canvas.getBoundingClientRect();
+            const cx = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const cy = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            return {
+                x: Math.floor((cx - r.left) * (WIDTH / r.width)),
+                y: Math.floor((cy - r.top) * (HEIGHT / r.height))
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            mousePressed = true;
+            const p = getCoords(e);
+            lastMouseX = p.x;
+            lastMouseY = p.y;
+            drawBrush(p.x, p.y);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const r = canvas.getBoundingClientRect();
+            const cx = e.clientX;
+            const cy = e.clientY;
+            const scaleW = r.width / WIDTH;
+            const scaleH = r.height / HEIGHT;
+            const diam = (brushSize * 2 + 1) * Math.min(scaleW, scaleH);
+            brushCursor.style.width = diam + 'px';
+            brushCursor.style.height = diam + 'px';
+            brushCursor.style.left = (cx - r.left) + 'px';
+            brushCursor.style.top = (cy - r.top) + 'px';
+            brushCursor.style.display = 'block';
+
+            if (!mousePressed) return;
+            const p = getCoords(e);
+            drawLine(lastMouseX, lastMouseY, p.x, p.y);
+            lastMouseX = p.x;
+            lastMouseY = p.y;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            brushCursor.style.display = 'none';
+        });
+
+        window.addEventListener('mouseup', () => {
+            mousePressed = false;
+            lastMouseX = -1;
+            lastMouseY = -1;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            mousePressed = true;
+            const p = getCoords(e);
+            lastMouseX = p.x;
+            lastMouseY = p.y;
+            drawBrush(p.x, p.y);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!mousePressed) return;
+            const p = getCoords(e);
+            drawLine(lastMouseX, lastMouseY, p.x, p.y);
+            lastMouseX = p.x;
+            lastMouseY = p.y;
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            mousePressed = false;
+            lastMouseX = -1;
+            lastMouseY = -1;
+        });
+
+        window.addEventListener('touchcancel', () => {
+            mousePressed = false;
+            lastMouseX = -1;
+            lastMouseY = -1;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            brushSize = e.deltaY < 0 ? Math.min(20, brushSize + 1) : Math.max(1, brushSize - 1);
+            document.getElementById('brushSizeRange').value = brushSize;
+            document.getElementById('brushSizeVal').textContent = brushSize;
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePause();
+            } else if (e.code === 'KeyC') {
+                clearGrid();
+            } else if (e.code === 'KeyE' || e.code === 'Digit0') {
+                selectElement('ERASER');
+            } else if (e.key >= '1' && e.key <= '9') {
+                const idx = parseInt(e.key, 10) - 1;
+                if (idx < 9 && idx < ELEM_KEYS.length) {
+                    selectElement(ELEM_KEYS[idx]);
+                }
+            }
+        });
+
+        function drawLine(x0, y0, x1, y1) {
+            const dx = Math.abs(x1 - x0);
+            const dy = Math.abs(y1 - y0);
+            const sx = x0 < x1 ? 1 : -1;
+            const sy = y0 < y1 ? 1 : -1;
+            let err = dx - dy;
+            let cx = x0;
+            let cy = y0;
+            while (true) {
+                drawBrush(cx, cy);
+                if (cx === x1 && cy === y1) break;
+                const e2 = 2 * err;
+                if (e2 > -dy) {
+                    err -= dy;
+                    cx += sx;
+                }
+                if (e2 < dx) {
+                    err += dx;
+                    cy += sy;
+                }
+            }
+        }
+
+        function drawBrush(cx, cy) {
+            const r = brushSize;
+            const rSq = r * r;
+            const el = ELEMENTS[currentElement];
+            if (!el) return;
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (dx * dx + dy * dy <= rSq) {
+                        const px = cx + dx;
+                        const py = cy + dy;
+                        if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT) {
+                            const idx = py * WIDTH + px;
+                            if (currentElement === 'ERASER') {
+                                grid[idx] = 0;
+                                lifeGrid[idx] = 0;
+                                colorGrid[idx] = 0;
+                            } else if (grid[idx] === 0 || currentElement !== 'EMPTY') {
+                                grid[idx] = el.id;
+                                colorGrid[idx] = Math.floor(Math.random() * 50);
+                                lifeGrid[idx] = el.type === 'gas' ? el.lifeMax + Math.floor(Math.random() * 10) : 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function explode(cx, cy, radius) {
+            const rSq = radius * radius;
+            const innerSq = (radius * 0.6) * (radius * 0.6);
+            for (let dy = -radius; dy <= radius; dy++) {
+                for (let dx = -radius; dx <= radius; dx++) {
+                    const distSq = dx * dx + dy * dy;
+                    if (distSq <= rSq) {
+                        const px = cx + dx;
+                        const py = cy + dy;
+                        if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT) {
+                            const idx = py * WIDTH + px;
+                            const elId = grid[idx];
+                            if (elId !== 0) {
+                                const e = ELEM_BY_ID[elId];
+                                if (e && e.indestructible) continue;
+                                if (distSq < innerSq && Math.random() < 0.85) {
+                                    grid[idx] = 0;
+                                    lifeGrid[idx] = 0;
+                                    colorGrid[idx] = 0;
+                                } else {
+                                    grid[idx] = ELEMENTS.FIRE.id;
+                                    lifeGrid[idx] = ELEMENTS.FIRE.lifeMax + Math.floor(Math.random() * 15);
+                                    colorGrid[idx] = Math.floor(Math.random() * 40);
+                                }
+                            } else if (Math.random() < 0.45) {
+                                grid[idx] = ELEMENTS.FIRE.id;
+                                lifeGrid[idx] = ELEMENTS.FIRE.lifeMax + Math.floor(Math.random() * 10);
+                                colorGrid[idx] = Math.floor(Math.random() * 40);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function swapCells(a, b) {
+            const tmpId = grid[a];
+            grid[a] = grid[b];
+            grid[b] = tmpId;
+
+            const tmpColor = colorGrid[a];
+            colorGrid[a] = colorGrid[b];
+            colorGrid[b] = tmpColor;
+
+            const tmpLife = lifeGrid[a];
+            lifeGrid[a] = lifeGrid[b];
+            lifeGrid[b] = tmpLife;
+        }
+
+        function updateSimulation() {
+            updatedGrid.fill(0);
+            let active = 0;
+            const ltr = frameCount % 2 === 0;
+
+            for (let y = HEIGHT - 1; y >= 0; y--) {
+                const hasBelow = y < HEIGHT - 1;
+                for (let i = 0; i < WIDTH; i++) {
+                    const x = ltr ? i : (WIDTH - 1 - i);
+                    const idx = y * WIDTH + x;
+                    const elId = grid[idx];
+                    if (elId === 0) continue;
+                    active++;
+                    if (updatedGrid[idx]) continue;
+
+                    if (elId === ELEMENTS.SAND.id || elId === ELEMENTS.GUNPOWDER.id) {
+                        if (elId === ELEMENTS.GUNPOWDER.id) {
+                            let triggered = false;
+                            for (let dy = -1; dy <= 1 && !triggered; dy++) {
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    if (dx === 0 && dy === 0) continue;
+                                    const nx = x + dx;
+                                    const ny = y + dy;
+                                    if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                        const ne = grid[ny * WIDTH + nx];
+                                        if (ne === ELEMENTS.FIRE.id || ne === ELEMENTS.LAVA.id) {
+                                            triggered = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if (triggered) {
+                                grid[idx] = 0;
+                                lifeGrid[idx] = 0;
+                                explode(x, y, 14);
+                                continue;
+                            }
+                        }
+
+                        if (!hasBelow) continue;
+
+                        const myDensity = ELEM_BY_ID[elId].density;
+                        const canDisplace = (targetId) => {
+                            if (targetId === 0) return true;
+                            const targetEl = ELEM_BY_ID[targetId];
+                            return targetEl && targetEl.type === 'liquid' && targetEl.density < myDensity;
+                        };
+
+                        const bIdx = (y + 1) * WIDTH + x;
+                        if (canDisplace(grid[bIdx])) {
+                            swapCells(idx, bIdx);
+                            updatedGrid[bIdx] = 1;
+                        } else {
+                            const dir = Math.random() < 0.5 ? 1 : -1;
+                            const d1 = x + dir;
+                            const d2 = x - dir;
+                            if (d1 >= 0 && d1 < WIDTH && canDisplace(grid[(y + 1) * WIDTH + d1])) {
+                                const tIdx = (y + 1) * WIDTH + d1;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            } else if (d2 >= 0 && d2 < WIDTH && canDisplace(grid[(y + 1) * WIDTH + d2])) {
+                                const tIdx = (y + 1) * WIDTH + d2;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            }
+                        }
+                    } else if (
+                        elId === ELEMENTS.WATER.id ||
+                        elId === ELEMENTS.OIL.id ||
+                        elId === ELEMENTS.ACID.id ||
+                        elId === ELEMENTS.LAVA.id
+                    ) {
+                        const elObj = ELEM_BY_ID[elId];
+
+                        if (elId === ELEMENTS.WATER.id) {
+                            let reacted = false;
+                            const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                            for (const n of nbrs) {
+                                if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                    const nIdx = n.y * WIDTH + n.x;
+                                    const ne = grid[nIdx];
+                                    if (ne === ELEMENTS.FIRE.id) {
+                                        grid[nIdx] = 0;
+                                        lifeGrid[nIdx] = 0;
+                                        grid[idx] = 0;
+                                        reacted = true;
+                                        break;
+                                    } else if (ne === ELEMENTS.LAVA.id) {
+                                        grid[nIdx] = ELEMENTS.STONE.id;
+                                        colorGrid[nIdx] = Math.floor(Math.random() * 20);
+                                        lifeGrid[nIdx] = 0;
+                                        grid[idx] = 0;
+                                        reacted = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (reacted) continue;
+                        } else if (elId === ELEMENTS.OIL.id) {
+                            let ignited = false;
+                            const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                            for (const n of nbrs) {
+                                if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                    const ne = grid[n.y * WIDTH + n.x];
+                                    if (ne === ELEMENTS.FIRE.id || ne === ELEMENTS.LAVA.id) {
+                                        ignited = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (ignited) {
+                                grid[idx] = ELEMENTS.FIRE.id;
+                                lifeGrid[idx] = ELEMENTS.FIRE.lifeMax + 20;
+                                continue;
+                            }
+                        } else if (elId === ELEMENTS.ACID.id) {
+                            let dissolved = false;
+                            const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                            for (const n of nbrs) {
+                                if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                    const nIdx = n.y * WIDTH + n.x;
+                                    const ne = grid[nIdx];
+                                    if (
+                                        ne === ELEMENTS.STONE.id ||
+                                        ne === ELEMENTS.WOOD.id ||
+                                        ne === ELEMENTS.SAND.id ||
+                                        ne === ELEMENTS.GUNPOWDER.id
+                                    ) {
+                                        grid[nIdx] = 0;
+                                        lifeGrid[nIdx] = 0;
+                                        dissolved = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (dissolved) {
+                                grid[idx] = 0;
+                                lifeGrid[idx] = 0;
+                                continue;
+                            }
+                        } else if (elId === ELEMENTS.LAVA.id) {
+                            let reacted = false;
+                            const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                            for (const n of nbrs) {
+                                if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                    const nIdx = n.y * WIDTH + n.x;
+                                    const ne = grid[nIdx];
+                                    if (ne === ELEMENTS.WOOD.id) {
+                                        grid[nIdx] = ELEMENTS.FIRE.id;
+                                        lifeGrid[nIdx] = ELEMENTS.FIRE.lifeMax;
+                                    } else if (ne === ELEMENTS.GUNPOWDER.id) {
+                                        grid[nIdx] = 0;
+                                        explode(n.x, n.y, 14);
+                                    } else if (ne === ELEMENTS.WATER.id) {
+                                        grid[idx] = ELEMENTS.STONE.id;
+                                        colorGrid[idx] = Math.floor(Math.random() * 20);
+                                        lifeGrid[idx] = 0;
+                                        grid[nIdx] = 0;
+                                        reacted = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (reacted) continue;
+                        }
+
+                        let moved = false;
+                        if (hasBelow) {
+                            const bIdx = (y + 1) * WIDTH + x;
+                            const bEl = grid[bIdx];
+                            const belowEl = ELEM_BY_ID[bEl];
+                            const canSink = bEl === 0 || (belowEl && belowEl.type === 'liquid' && elObj.density > belowEl.density);
+                            if (canSink) {
+                                swapCells(idx, bIdx);
+                                updatedGrid[bIdx] = 1;
+                                moved = true;
+                            }
+                        }
+
+                        if (!moved) {
+                            const dir = Math.random() < 0.5 ? 1 : -1;
+                            const d1 = x + dir;
+                            const d2 = x - dir;
+                            if (hasBelow && d1 >= 0 && d1 < WIDTH && grid[(y + 1) * WIDTH + d1] === 0) {
+                                const tIdx = (y + 1) * WIDTH + d1;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            } else if (hasBelow && d2 >= 0 && d2 < WIDTH && grid[(y + 1) * WIDTH + d2] === 0) {
+                                const tIdx = (y + 1) * WIDTH + d2;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            } else if (d1 >= 0 && d1 < WIDTH && grid[y * WIDTH + d1] === 0) {
+                                const tIdx = y * WIDTH + d1;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            } else if (d2 >= 0 && d2 < WIDTH && grid[y * WIDTH + d2] === 0) {
+                                const tIdx = y * WIDTH + d2;
+                                swapCells(idx, tIdx);
+                                updatedGrid[tIdx] = 1;
+                            }
+                        }
+                    } else if (elId === ELEMENTS.WOOD.id) {
+                        let catchFire = false;
+                        const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                        for (const n of nbrs) {
+                            if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                const ne = grid[n.y * WIDTH + n.x];
+                                if (ne === ELEMENTS.FIRE.id || ne === ELEMENTS.LAVA.id) {
+                                    catchFire = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (catchFire) {
+                            grid[idx] = ELEMENTS.FIRE.id;
+                            lifeGrid[idx] = ELEMENTS.FIRE.lifeMax + 15;
+                            continue;
+                        }
+
+                        const waterNbrs = [];
+                        const emptyNbrs = [];
+                        for (const n of nbrs) {
+                            if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                const nIdx = n.y * WIDTH + n.x;
+                                if (grid[nIdx] === ELEMENTS.WATER.id) {
+                                    waterNbrs.push(nIdx);
+                                } else if (grid[nIdx] === 0) {
+                                    emptyNbrs.push(nIdx);
+                                }
+                            }
+                        }
+                        if (waterNbrs.length > 0 && emptyNbrs.length > 0 && Math.random() < 0.3) {
+                            const wIdx = waterNbrs[0];
+                            const gIdx = emptyNbrs[Math.floor(Math.random() * emptyNbrs.length)];
+                            grid[wIdx] = 0;
+                            lifeGrid[wIdx] = 0;
+                            grid[gIdx] = ELEMENTS.WOOD.id;
+                            colorGrid[gIdx] = Math.floor(Math.random() * 25);
+                            updatedGrid[gIdx] = 1;
+                        }
+                    } else if (elId === ELEMENTS.FIRE.id) {
+                        let life = lifeGrid[idx] || ELEMENTS.FIRE.lifeMax;
+                        life--;
+                        if (life <= 0) {
+                            grid[idx] = 0;
+                            lifeGrid[idx] = 0;
+                            continue;
+                        }
+                        lifeGrid[idx] = life;
+
+                        const nbrs = [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }];
+                        for (const n of nbrs) {
+                            if (n.x >= 0 && n.x < WIDTH && n.y >= 0 && n.y < HEIGHT) {
+                                const nIdx = n.y * WIDTH + n.x;
+                                const ne = grid[nIdx];
+                                if (ne === ELEMENTS.WOOD.id) {
+                                    grid[nIdx] = ELEMENTS.FIRE.id;
+                                    lifeGrid[nIdx] = ELEMENTS.FIRE.lifeMax + 10;
+                                } else if (ne === ELEMENTS.OIL.id) {
+                                    grid[nIdx] = ELEMENTS.FIRE.id;
+                                    lifeGrid[nIdx] = ELEMENTS.FIRE.lifeMax + 20;
+                                } else if (ne === ELEMENTS.GUNPOWDER.id) {
+                                    grid[nIdx] = 0;
+                                    explode(n.x, n.y, 14);
+                                }
+                            }
+                        }
+
+                        const upY = y - 1;
+                        const driftX = x + (Math.random() < 0.33 ? (Math.random() < 0.5 ? 1 : -1) : 0);
+                        if (upY >= 0 && driftX >= 0 && driftX < WIDTH && grid[upY * WIDTH + driftX] === 0) {
+                            const nIdx = upY * WIDTH + driftX;
+                            swapCells(idx, nIdx);
+                            updatedGrid[nIdx] = 1;
+                        }
+                    }
+                }
+            }
+
+            particleCount = active;
+        }
+
+        function render() {
+            let di = 0;
+            let active = 0;
+            for (let i = 0; i < grid.length; i++) {
+                const elId = grid[i];
+                const vo = colorGrid[i];
+                if (elId !== 0) active++;
+                if (elId === 0) {
+                    data[di] = 9;
+                    data[di + 1] = 9;
+                    data[di + 2] = 11;
+                    data[di + 3] = 255;
+                } else {
+                    let r = 255;
+                    let g = 255;
+                    let b = 255;
+                    if (elId === ELEMENTS.SAND.id) {
+                        r = 234 - vo;
+                        g = 179 - (vo / 2);
+                        b = 8;
+                    } else if (elId === ELEMENTS.WATER.id) {
+                        r = 6;
+                        g = 182 - (vo / 3);
+                        b = 212 + vo;
+                    } else if (elId === ELEMENTS.STONE.id) {
+                        const s = 113 - (vo % 25);
+                        r = s;
+                        g = s;
+                        b = s;
+                    } else if (elId === ELEMENTS.WOOD.id) {
+                        r = 120 + (vo % 15);
+                        g = 53 + (vo % 8);
+                        b = 15;
+                    } else if (elId === ELEMENTS.FIRE.id) {
+                        const fl = Math.floor(Math.random() * 45);
+                        r = Math.min(255, 249 + fl);
+                        g = Math.max(20, 115 - vo + fl);
+                        b = 10;
+                    } else if (elId === ELEMENTS.GUNPOWDER.id) {
+                        const s = 82 - (vo % 15);
+                        r = s;
+                        g = s;
+                        b = s + 5;
+                    } else if (elId === ELEMENTS.OIL.id) {
+                        r = 168 + vo;
+                        g = 85;
+                        b = 247 + vo;
+                    } else if (elId === ELEMENTS.ACID.id) {
+                        r = 16;
+                        g = 185 + (vo % 30);
+                        b = 129;
+                    } else if (elId === ELEMENTS.LAVA.id) {
+                        const fl = Math.floor(Math.random() * 35);
+                        r = 239 + fl;
+                        g = Math.max(10, 68 - vo + fl);
+                        b = 10;
+                    }
+                    data[di] = Math.max(0, Math.min(255, r));
+                    data[di + 1] = Math.max(0, Math.min(255, g));
+                    data[di + 2] = Math.max(0, Math.min(255, b));
+                    data[di + 3] = 255;
+                }
+                di += 4;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            particleCount = active;
+        }
+
+        let lastTime = performance.now();
+        let accumulator = 0;
+        const timeStep = 1000 / 60;
+
+        function loop(ts) {
+            frameCount++;
+            const dt = ts - lastTime;
+            lastTime = ts;
+
+            if (ts - lastFpsUpdate >= 500) {
+                document.getElementById('fpsVal').textContent = Math.min(
+                    60,
+                    Math.round((frameCount * 1000) / (ts - lastFpsUpdate))
+                );
+                document.getElementById('particleCount').textContent = particleCount;
+                frameCount = 0;
+                lastFpsUpdate = ts;
+            }
+
+            if (!isPaused) {
+                accumulator += dt;
+                while (accumulator >= timeStep) {
+                    updateSimulation();
+                    accumulator -= timeStep;
+                }
+            } else {
+                accumulator = 0;
+            }
+
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
